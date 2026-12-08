@@ -1,6 +1,6 @@
 module github.com/crossplane-contrib/xrd-gen
 
-go 1.27.2
+go 1.27.5
 
 tool golang.org/x/tools/cmd/goimports
 

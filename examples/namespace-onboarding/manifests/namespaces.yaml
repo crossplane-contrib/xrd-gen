@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: checkout
+  labels:
+    platform.example.org/onboard: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payments
+  labels:
+    platform.example.org/onboard: "true"
+  annotations:
+    platform.example.org/region: eu-west-1
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: scratch

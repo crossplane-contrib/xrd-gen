@@ -1,0 +1,38 @@
+# Robotocore accepts any credentials, and the access key ID is the account ID.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: robotocore-creds
+  namespace: crossplane-system
+stringData:
+  credentials: |
+    [default]
+    aws_access_key_id = 123456789012
+    aws_secret_access_key = test
+---
+apiVersion: aws.m.upbound.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: Secret
+    secretRef:
+      name: robotocore-creds
+      namespace: crossplane-system
+      key: credentials
+  endpoint:
+    hostnameImmutable: true
+    services:
+      - s3
+      - s3control
+      - iam
+      - sts
+    url:
+      type: Static
+      static: http://robotocore.robotocore.svc.cluster.local:4566
+  s3_use_path_style: true
+  skip_credentials_validation: true
+  skip_metadata_api_check: true
+  skip_region_validation: true
+  skip_requesting_account_id: true

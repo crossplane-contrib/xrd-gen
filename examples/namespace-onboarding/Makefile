@@ -1,5 +1,8 @@
 CLUSTER            ?= xrd-gen-demo
 CROSSPLANE_VERSION ?= 2.5.0
+# Crossplane 2.5 CRDs use CEL rules on a field named `function`, a CEL reserved
+# word that older API servers reject. Older k3d releases default to k3s v1.31.
+K3S_IMAGE          ?= rancher/k3s:v1.35.11-k3s1
 XRD_GEN_VERSION    ?= v0.1.0
 
 OS         := $(shell uname -s | tr A-Z a-z)
@@ -19,7 +22,7 @@ up: cluster robotocore crossplane packages ## Create everything the demo needs
 
 .PHONY: cluster
 cluster: ## Create a k3d cluster
-	k3d cluster create $(CLUSTER) --wait --kubeconfig-update-default=false --no-lb \
+	k3d cluster create $(CLUSTER) --image $(K3S_IMAGE) --wait --kubeconfig-update-default=false --no-lb \
 		--port "4566:30566@server:0:direct" \
 		--k3s-arg "--disable=traefik,servicelb,metrics-server@server:0" \
 		--k3s-arg "--kubelet-arg=eviction-hard=imagefs.available<1Gi,nodefs.available<1Gi@server:0"
@@ -30,7 +33,7 @@ cluster: ## Create a k3d cluster
 robotocore: ## Run Robotocore in the cluster
 	$(KUBECTL) apply -f manifests/robotocore.yaml
 	$(KUBECTL) -n kube-system rollout restart deployment/coredns
-	$(KUBECTL) -n kube-system rollout status deployment/coredns --timeout=2m
+	$(KUBECTL) -n kube-system rollout status deployment/coredns --timeout=10m
 	$(KUBECTL) -n robotocore rollout status deployment/robotocore --timeout=10m
 
 .PHONY: crossplane

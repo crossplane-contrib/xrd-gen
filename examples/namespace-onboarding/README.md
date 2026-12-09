@@ -25,6 +25,10 @@ running in a [k3d](https://k3d.io) cluster. Its port is mapped to
 
 Docker, k3d, kubectl, Helm, Go 1.27.5 or later, the AWS CLI and curl.
 
+The cluster runs k3s v1.35 (`K3S_IMAGE` in the Makefile) whatever k3d's
+default is, because Crossplane 2.5 needs a newer Kubernetes than older k3d
+releases ship.
+
 ## Before the demo
 
 These steps take a few minutes, so run them ahead of time.

@@ -3,7 +3,7 @@ VERSION --try --raw-output 0.8
 
 PROJECT crossplane-contrib/xrd-gen
 
-ARG --global GO_VERSION=1.27.2
+ARG --global GO_VERSION=1.27.5
 ARG --global GOLANGCI_LINT_VERSION=v2.14.0
 ARG --global GO_LICENSES_VERSION=v2.0.1
 ARG --global YAMLLINT_VERSION=1.38.0

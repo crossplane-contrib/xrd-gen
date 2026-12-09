@@ -1,0 +1,59 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: servicestorage
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.org/v1alpha1
+    kind: ServiceStorage
+  mode: Pipeline
+  pipeline:
+    - step: compose
+      functionRef:
+        name: function-hcl
+      input:
+        apiVersion: function-hcl/v1
+        kind: HclInput
+        source: Inline
+        hcl: |
+          -- main.hcl --
+
+          locals {
+            service = req.composite.spec.serviceName
+            region  = req.composite.spec.region
+          }
+
+          resource bucket {
+            body = {
+              apiVersion = "s3.aws.m.upbound.io/v1beta1"
+              kind       = "Bucket"
+              metadata   = { name = "${service}-data" }
+              spec = {
+                forProvider = {
+                  region       = region
+                  forceDestroy = true
+                }
+              }
+            }
+
+            composite status {
+              body = { bucketArn = self.resource.status.atProvider.arn }
+            }
+          }
+
+          resource user {
+            body = {
+              apiVersion = "iam.aws.m.upbound.io/v1beta1"
+              kind       = "User"
+              metadata   = { name = "${service}-app" }
+              spec       = { forProvider = {} }
+            }
+
+            composite status {
+              body = { userArn = self.resource.status.atProvider.arn }
+            }
+          }
+
+    - step: ready
+      functionRef:
+        name: function-auto-ready

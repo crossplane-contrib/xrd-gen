@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: robotocore
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robotocore
+  namespace: robotocore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: robotocore
+  template:
+    metadata:
+      labels:
+        app: robotocore
+    spec:
+      containers:
+        - name: robotocore
+          image: ghcr.io/robotocore/robotocore:2026.12.8.1
+          ports:
+            - containerPort: 4566
+          readinessProbe:
+            httpGet:
+              path: /_robotocore/health
+              port: 4566
+            periodSeconds: 5
+---
+# The NodePort is mapped to localhost:4566 by k3d, for the AWS CLI.
+apiVersion: v1
+kind: Service
+metadata:
+  name: robotocore
+  namespace: robotocore
+spec:
+  type: NodePort
+  selector:
+    app: robotocore
+  ports:
+    - port: 4566
+      targetPort: 4566
+      nodePort: 30566
+---
+# S3 Control requests go to <account ID>.<endpoint host>, and the provider uses
+# 000000000000 when it skips looking up the account ID. k3s loads extra CoreDNS
+# config from this ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  robotocore.override: |
+    rewrite name exact 000000000000.robotocore.robotocore.svc.cluster.local robotocore.robotocore.svc.cluster.local answer auto

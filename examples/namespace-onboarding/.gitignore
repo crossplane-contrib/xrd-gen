@@ -1,0 +1,6 @@
+.kubeconfig
+
+# Generated live during the demo by xrd-gen
+crossplane/xrds/
+api/v1alpha1/zz_generated.*
+bin/

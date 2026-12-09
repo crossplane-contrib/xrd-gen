@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<!--
+Copyright 2026 The Crossplane Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xrd-gen: Go types in, Crossplane XRDs out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --paper: #fafafa;
+    --tile: #e8eef9;
+    --accent: #2563eb;
+    --code-bg: #f1f3f5;
+    --link: #0097a7;
+    --sans: "Inter", system-ui, sans-serif;
+    --mono: "Roboto Mono", "DejaVu Sans Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+
+  /* Every slide is laid out at 10in x 5.625in, the Google Slides page size, then scaled to fit the window. */
+  .deck {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10in;
+    height: 5.625in;
+    transform-origin: center center;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16pt;
+    line-height: 1.2;
+    display: none;
+    overflow: hidden;
+  }
+  .slide.active { display: block; }
+
+  .box {
+    position: absolute;
+    padding: 0.05in 0.1in;
+    margin: 0;
+  }
+  .middle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .center { text-align: center; }
+
+  h1, h2, p, ul { margin: 0; }
+  h1 { font-size: 54pt; font-weight: 700; }
+  h2 { font-size: 28pt; font-weight: 700; }
+
+  .tile {
+    background: var(--tile);
+    border-radius: 0.16in;
+    font-size: 14pt;
+  }
+  .tile.accent { background: var(--accent); color: #fff; }
+
+  .label { font-size: 14pt; font-weight: 700; color: var(--muted); }
+
+  .code {
+    background: var(--code-bg);
+    font-family: var(--mono);
+    white-space: pre;
+  }
+
+  code { font-family: var(--mono); }
+
+  a { color: var(--link); }
+
+  .typo { color: #ff0000; }
+
+  ul.bullets {
+    list-style: none;
+    padding: 0;
+  }
+  ul.bullets li {
+    position: relative;
+    margin-left: 36pt;
+    margin-bottom: 8pt;
+  }
+  ul.bullets li::before {
+    content: "\25CF";
+    position: absolute;
+    left: -18pt;
+    font-size: 0.55em;
+    line-height: 2.2;
+  }
+  ul.bullets li.sub { margin-left: 72pt; }
+  ul.bullets li.sub::before { content: "\25CB"; }
+  ul.bullets li.gap::before { content: none; }
+
+  table {
+    border-collapse: collapse;
+    font-family: Arial, "Liberation Sans", sans-serif;
+    font-size: 14pt;
+    color: #000;
+    table-layout: fixed;
+  }
+  th, td {
+    border: 1px solid #9e9e9e;
+    padding: 0.1in;
+    height: 0.75in;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  th { font-weight: 700; }
+  td.tool { font-family: var(--mono); }
+
+  svg.arrows {
+    position: absolute;
+    inset: 0;
+    width: 10in;
+    height: 5.625in;
+    pointer-events: none;
+  }
+
+  .steps {
+    font-family: var(--mono);
+    font-size: 15pt;
+  }
+  .steps p { margin-bottom: 10pt; white-space: pre; }
+  .steps .cmd { color: var(--accent); font-weight: 700; }
+  .steps .what { color: #4b5563; }
+
+  .github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.12in;
+    font-size: 20pt;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .github:hover { text-decoration: underline; }
+  .github svg { width: 0.3in; height: 0.3in; fill: currentColor; }
+
+  @media print {
+    @page { size: 10in 5.625in; margin: 0; }
+    html, body { overflow: visible; background: none; }
+    .deck { position: static; transform: none !important; }
+    .slide { display: block; position: relative; page-break-after: always; break-after: page; width: 10in; height: 5.625in; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+</svg>
+
+<main class="deck">
+
+  <!-- 1 -->
+  <section class="slide">
+    <h1 class="box" style="left:0.8in; top:1.5in; width:8.4in; height:1.2in;">xrd-gen</h1>
+    <p class="box" style="left:0.8in; top:2.5in; width:8.4in; height:0.6in; font-size:26pt; color:#4b5563;">Go types in, Crossplane XRDs out</p>
+    <p class="box" style="left:0.8in; top:3.6in; width:8.4in; height:0.5in; color:var(--muted); white-space:pre;">Adam Kasztenny  ·  Crossplane community meeting  ·  December 10, 2026</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">Some XRs are created by a controller, not by a person</h2>
+    <div class="box tile middle center" style="left:0.5in; top:1.75in; width:1.6in; height:1.15in;">Something<br>changes</div>
+    <div class="box tile middle center" style="left:2.35in; top:1.75in; width:1.6in; height:1.15in;">Go controller</div>
+    <div class="box tile accent middle center" style="left:4.2in; top:1.75in; width:1.6in; height:1.15in;">Composite<br>XR</div>
+    <div class="box tile middle center" style="left:6.05in; top:1.75in; width:1.6in; height:1.15in;">Composition</div>
+    <div class="box tile middle center" style="left:7.9in; top:1.75in; width:1.6in; height:1.15in;">Managed<br>resources</div>
+    <svg class="arrows" viewBox="0 0 960 540">
+      <line x1="201.6" y1="223.2" x2="225.6" y2="223.2"/>
+      <line x1="379.2" y1="223.2" x2="403.2" y2="223.2"/>
+      <line x1="556.8" y1="223.2" x2="580.8" y2="223.2"/>
+      <line x1="734.4" y1="223.2" x2="758.4" y2="223.2"/>
+    </svg>
+    <ul class="box bullets" style="left:0.5in; top:3.2in; width:9in; height:2in;">
+      <li>Most XRs are written by hand and committed to Git</li>
+      <li>Some depend on things that only show up at runtime, so a controller creates them on the fly</li>
+      <li>k8s controllers are usually Go, which is statically typed. Kubernetes takes YAML checked against the XRD's schema, and the Go types have to match it</li>
+    </ul>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">Without Go types, every field is a string path that is only checked at runtime</h2>
+    <p class="box label" style="left:0.5in; top:1.52in; width:4.4in; height:0.45in;"><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1/unstructured">unstructured.Unstructured</a> (k8s)</p>
+    <div class="box code middle" style="left:0.5in; top:2in; width:4.4in; height:1.5in; font-size:12pt;"><div>xr := &amp;unstructured.Unstructured{}
+xr.SetKind("ServiceStorage")
+unstructured.SetNestedField(xr.Object,
+    ns.Name, "spec", "serviceName")</div></div>
+    <p class="box label" style="left:5.1in; top:1.52in; width:4.4in; height:0.45in;"><a href="https://pkg.go.dev/github.com/crossplane/crossplane-runtime/v2/pkg/fieldpath">fieldpath.Paved</a> (crossplane-runtime)</p>
+    <div class="box code middle" style="left:5.1in; top:2in; width:4.4in; height:1.5in; font-size:12pt;"><div>p := fieldpath.Pave(xr.Object)
+p.SetValue("spec.<span class="typo">serviceNmae</span>", ns.Name)
+region, err := p.GetString(
+    "spec.region")</div></div>
+    <ul class="box bullets" style="left:0.5in; top:3.75in; width:9in; height:1.45in;">
+      <li>The typo in the <code>Paved</code> example compiles. The API server drops the unknown field and only returns a warning.</li>
+      <li>The compiler knows nothing about types, enums or required fields, and renaming a field misses every string path.</li>
+    </ul>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">Hand-written Go structs and hand-written XRDs drift apart</h2>
+    <p class="box label" style="left:0.5in; top:1.52in; width:4.4in; height:0.45in;">types.go</p>
+    <div class="box code middle" style="left:0.5in; top:2in; width:4.4in; height:1.3in; font-size:12pt;"><div>type ServiceStorageStatus struct {
+    BucketArn string `json:"bucket<span class="typo">ARN</span>"`
+}</div></div>
+    <p class="box label" style="left:5.1in; top:1.52in; width:4.4in; height:0.45in;">xrd.yaml</p>
+    <div class="box code middle" style="left:5.1in; top:1.99in; width:4.4in; height:1.3in; font-size:12pt;"><div>status:
+  properties:
+    bucket<span class="typo">Arn</span>:
+      type: string</div></div>
+    <ul class="box bullets" style="left:0.5in; top:3.6in; width:9in; height:1.6in;">
+      <li>Both files are valid, the XRD applies, and the controller always reads an empty bucket ARN</li>
+      <li>Defaults, enums and CEL rules live only in the YAML, and nothing checks that the two files agree</li>
+    </ul>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">Existing tools generate CRDs, or go from YAML to code</h2>
+    <table style="position:absolute; left:0.5in; top:1.65in; width:9in;">
+      <colgroup><col style="width:2.7in"><col style="width:2.6in"><col style="width:3.7in"></colgroup>
+      <thead>
+        <tr><th>Tool</th><th>Input to output</th><th>Gap for this use case</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="tool"><a href="https://github.com/kubernetes-sigs/controller-tools">controller-gen</a></td><td>Go to CRD</td><td>Generates a CRD, not an XRD</td></tr>
+        <tr><td class="tool"><a href="https://github.com/crossplane/cli">crossplane xrd generate</a></td><td>XRD inferred from a sample XR</td><td>No Go types</td></tr>
+        <tr><td class="tool"><a href="https://github.com/crossplane/cli">crossplane project build</a><br><span style="font-family:Arial, 'Liberation Sans', sans-serif;">(from the <a href="https://github.com/upbound/up">up CLI</a>)</span></td><td>XRD to Go</td><td>The XRD YAML stays the source of truth, and models live in the project's own module</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">controller-runtime needs a DeepCopy method on every type it handles</h2>
+    <ul class="box bullets" style="left:0.5in; top:1.6in; width:5in; height:3.6in; font-size:15pt;">
+      <li class="gap">&nbsp;</li>
+      <li>Controllers in a service share one cache. Reads return deep copies, so a caller can't change the cached object</li>
+      <li class="gap">&nbsp;</li>
+      <li>Go has no built-in deep copy and reflection is slow, so the methods are generated instead</li>
+    </ul>
+    <div class="box code middle" style="left:5.8in; top:1.65in; width:3.7in; height:1.35in; font-size:11pt;"><div>type Object interface {
+  GetObjectKind() schema.ObjectKind
+  DeepCopyObject() Object
+}</div></div>
+    <div class="box code middle" style="left:5.8in; top:3.2in; width:3.7in; height:1.35in; font-size:11pt;"><div>scheme.AddKnownTypes(gv,
+  &amp;ServiceStorage{},
+  &amp;ServiceStorageList{})</div></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">xrd-gen does for XRDs what controller-gen does for CRDs</h2>
+    <div class="box tile middle center" style="left:0.5in; top:2.2in; width:2.4in; height:1.2in;">Go types with<br><span><code>+xrd-gen</code> comments</span></div>
+    <div class="box tile accent middle center" style="left:3.6in; top:2.2in; width:2.2in; height:1.2in; font-size:16pt; font-weight:700;">xrd-gen go:xrd</div>
+    <div class="box tile middle center" style="left:6.4in; top:1.6in; width:3.2in; height:0.667in; border-radius:0.11in;">XRD YAML (v2)</div>
+    <div class="box tile middle center" style="left:6.4in; top:2.475in; width:3.2in; height:0.667in; border-radius:0.11in;">DeepCopy methods</div>
+    <div class="box tile middle center" style="left:6.4in; top:3.35in; width:3.2in; height:0.65in; border-radius:0.11in;">Tests for DeepCopy methods</div>
+    <svg class="arrows" viewBox="0 0 960 540">
+      <line x1="278.4" y1="268.8" x2="345.6" y2="268.8"/>
+      <line x1="556.8" y1="268.8" x2="614.4" y2="184.8"/>
+      <line x1="556.8" y1="268.8" x2="614.4" y2="268.8"/>
+      <line x1="556.8" y1="268.8" x2="614.4" y2="352.8"/>
+    </svg>
+    <ul class="box bullets" style="left:0.5in; top:4.15in; width:9in; height:1.05in; font-size:14pt;">
+      <li>Markers follow controller-gen: validation, regex patterns, CEL validations, print columns, etc.</li>
+      <li>Fields Crossplane manages itself, such as <code>status.conditions</code>, stay out of the schema.</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">Markers on the Go type become the XRD schema</h2>
+    <div class="box code middle" style="left:0.5in; top:1.6in; width:5.6in; height:2.4in; font-size:11pt;"><div>type ServiceStorageSpec struct {
+  // +xrd-gen:validation:MaxLength=40
+  ServiceName string `json:"serviceName"`
+
+  // +xrd-gen:validation:Enum=us-east-1,us-west-2,eu-west-1
+  // +xrd-gen:validation:Default=us-east-1
+  Region string `json:"region,omitempty"`
+}</div></div>
+    <svg class="arrows" viewBox="0 0 960 540">
+      <line x1="585.6" y1="268.8" x2="604.8" y2="268.8"/>
+    </svg>
+    <div class="box code middle" style="left:6.3in; top:1.6in; width:3.2in; height:3.2in; font-size:11pt;"><div>spec:
+  properties:
+    serviceName:
+      type: string
+      maxLength: 40
+    region:
+      type: string
+      default: us-east-1
+      enum:
+      - us-east-1
+      - us-west-2
+      - eu-west-1</div></div>
+    <p class="box" style="left:0.5in; top:4.25in; width:5.6in; height:0.95in; font-size:15pt;">The controller uses the same struct, so the schema and the code come from one place</p>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.6in; top:0.45in; width:8.8in; height:1.15in;">Demo: onboard a namespace, get a bucket and an IAM user</h2>
+    <div class="box steps" style="left:0.6in; top:1.75in; width:8.8in; height:2.6in;">
+<p><span class="cmd">make generate</span>  <span class="what">run xrd-gen: XRD and DeepCopy code</span></p>
+<p><span class="cmd">make apply</span>     <span class="what">XRD and the function-hcl composition</span></p>
+<p><span class="cmd">make run</span>       <span class="what">controller watches namespaces</span></p>
+<p><span class="cmd">make onboard</span>   <span class="what">label namespaces for onboarding</span></p>
+<p><span class="cmd">make aws</span>       <span class="what">buckets and users in Robotocore</span></p>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2 class="box" style="left:0.5in; top:0.35in; width:9in; height:1.15in;">Next: Go to XRD generation belongs in the Crossplane CLI</h2>
+    <ul class="box bullets" style="left:0.5in; top:1.6in; width:9in; height:3.6in;">
+      <li><a href="https://github.com/crossplane/cli/pull/672">crossplane/cli#672</a> adds <code>crossplane xrd generate --from go</code></li>
+      <li class="sub">It builds on <a href="https://github.com/kubernetes-sigs/controller-tools">controller-tools</a>, so it reads the kubebuilder markers people already use for CRDs</li>
+      <li class="sub">The CLI already goes the other way: <code>project build</code> generates Go models from XRDs</li>
+    </ul>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h1 class="box" style="left:0.8in; top:1.8in; width:8.4in; height:1.2in;">Questions?</h1>
+    <p class="box" style="left:0.8in; top:3.2in; width:8.4in; height:0.5in;">
+      <a class="github" href="https://github.com/adamkasztenny">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        @adamkasztenny
+      </a>
+    </p>
+  </section>
+
+</main>
+
+<script>
+  const deck = document.querySelector(".deck");
+  const slides = [...document.querySelectorAll(".slide")];
+  let current = 0;
+
+  document.querySelectorAll("svg.arrows line").forEach((line) => {
+    line.setAttribute("stroke", "#6b7280");
+    line.setAttribute("stroke-width", "2");
+    line.setAttribute("marker-end", "url(#head)");
+  });
+
+  function fit() {
+    const scale = Math.min(window.innerWidth / deck.offsetWidth, window.innerHeight / deck.offsetHeight);
+    deck.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+
+  function show(n) {
+    current = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === current));
+    history.replaceState(null, "", `#${current + 1}`);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) show(current + 1);
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) show(current - 1);
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else return;
+    e.preventDefault();
+  });
+
+  window.addEventListener("resize", fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
